@@ -57,6 +57,9 @@ config :activity_pub, :mrf_simple,
   avatar_removal: [],
   banner_removal: []
 
+config :http_signatures, adapter: ActivityPub.Signature
+config :tesla, adapter: Tesla.Adapter.Hackney
+
 config :activity_pub, :instance,
   hostname: "localhost",
   federation_publisher_modules: [ActivityPub.Federator.APPublisher],
