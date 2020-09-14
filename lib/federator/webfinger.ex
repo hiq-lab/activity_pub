@@ -59,9 +59,9 @@ defmodule ActivityPub.Federator.WebFinger do
   @doc """
   Serves a webfinger response for the requested username.
   """
-  def output("acct:" <> resource), do: output(resource)
+  def output("acct:" <> resource, format), do: output(resource, format)
 
-  def output(resource) do
+  def output(resource, format) do
     host = URI.parse(ActivityPub.Federator.Adapter.base_url()).host
 
     with %{"username" => username} <-
@@ -71,7 +71,7 @@ defmodule ActivityPub.Federator.WebFinger do
            ) ||
              Regex.named_captures(~r/(?<username>[a-z0-9A-Z_\.-]+)/, resource),
          {:ok, actor} <- Actor.get_cached(username: username) do
-      {:ok, represent_user(actor)}
+      {:ok, represent_user(actor, format)}
     else
       _ ->
         {:error, "Could not find such a user"}
@@ -91,12 +91,33 @@ defmodule ActivityPub.Federator.WebFinger do
   @doc """
   Formats gathered data into a JRD format.
   """
-  def represent_user(actor) do
+  def represent_user(actor, :json) do
     %{
       "subject" => "acct:#{Actor.format_username(actor.data)}",
       "aliases" => [actor.data["id"]],
       "links" => gather_links(actor)
     }
+  end
+
+  @doc """
+  Formats gathered data into an XML format.
+  """
+  def represent_user(actor, :xml) do
+    host = URI.parse(ActivityPub.Adapter.base_url()).host
+
+    links =
+      gather_links(actor)
+      |> Enum.map(fn link -> {:Link, link} end)
+
+    {
+      :XRD,
+      %{xmlns: "http://docs.oasis-open.org/ns/xri/xrd-1.0"},
+      [
+        {:Subject, "acct:#{actor.data["preferredUsername"]}@#{host}"},
+        {:Alias, actor.data["id"]}
+      ] ++ links
+    }
+    |> ActivityPub.XmlBuilder.to_doc()
   end
 
   def webfinger_from_json(doc) do

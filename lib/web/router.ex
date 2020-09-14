@@ -13,7 +13,7 @@ defmodule ActivityPub.Web.Router do
       end
 
       pipeline :webfinger do
-        plug(:accepts, ["json", "jrd+json", "activity+json", "ld+json"])
+        plug(:accepts, ["json", "jrd+json", "activity+json", "ld+json", "xml", "xrd+xml"])
       end
 
       pipeline :activity_json do
