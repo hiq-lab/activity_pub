@@ -38,7 +38,12 @@ defmodule ActivityPub.Utils do
   def generate_id(type), do: ap_base_url() <> "/#{type}/#{UUID.generate()}"
 
   def ap_base_url() do
-    ActivityPub.Web.base_url() <> System.get_env("AP_BASE_PATH", "/pub")
+    base_path = case System.get_env("AP_BASE_PATH", "/pub") do
+      "/" -> ""
+      path -> path
+    end
+
+    ActivityPub.Web.base_url() <> base_path
   end
 
   def activitypub_object_headers, do: [{"content-type", "application/activity+json"}]
