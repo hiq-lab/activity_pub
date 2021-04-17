@@ -14,7 +14,17 @@ defmodule ActivityPub.Object do
   import ActivityPub.Utils
   alias ActivityPub.Utils
 
-  @type t :: %__MODULE__{}
+  @type t :: %{
+    required(:id) => String.t(),
+    required(:data) => Map.t(),
+    required(:local) => boolean(),
+    required(:public) => boolean(),
+    required(:pointer) => Pointers.Pointer.t(),
+    required(:pointer_) => String.t(),
+    required(:inserted_at) => NaiveDateTime.t(),
+    required(:updated_at) => NaiveDateTime.t(),
+    optional(:object) => Map.t()
+  }
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
