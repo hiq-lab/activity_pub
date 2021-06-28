@@ -335,8 +335,7 @@ defmodule ActivityPub.Actor do
     debug(actor_id, "Updating actor")
     # dump(ActivityPub.Object.all())
 
-    with {:ok, object} <- update_actor_data(actor_id, data),
-         _done <- Adapter.update_remote_actor(object),
+    with {:ok, _object} <- update_actor_data(actor_id, data),
          {:ok, actor} <- get(ap_id: actor_id) do
       set_cache(actor)
     end
@@ -629,6 +628,10 @@ defmodule ActivityPub.Actor do
       data: data,
       updated_at: NaiveDateTime.utc_now(Calendar.ISO) |> NaiveDateTime.truncate(:second)
     })
+    |> (fn changeset ->
+          :ok = Adapter.update_remote_actor(changeset)
+          changeset
+        end).()
     |> Object.update_and_set_cache()
   end
 

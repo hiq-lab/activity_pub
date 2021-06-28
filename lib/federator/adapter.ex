@@ -66,9 +66,9 @@ defmodule ActivityPub.Federator.Adapter do
     adapter().update_local_actor(actor, params)
   end
 
-  @callback update_remote_actor(Object.t()) :: :ok | {:error, any()}
-  def update_remote_actor(actor) do
-    adapter().update_remote_actor(actor)
+  @callback update_remote_actor(Ecto.Changeset.t()) :: :ok | {:error, any()}
+  def update_remote_actor(changeset) do
+    adapter().update_remote_actor(changeset)
   end
 
   def update_remote_actor(actor, data) do
