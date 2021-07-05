@@ -62,7 +62,7 @@ defmodule ActivityPub.Federator.WebFinger do
   def output("acct:" <> resource, format), do: output(resource, format)
 
   def output(resource, format) do
-    host = URI.parse(ActivityPub.Federator.Adapter.base_url()).host
+    host = ActivityPub.domain()
 
     with %{"username" => username} <-
            Regex.named_captures(
@@ -92,8 +92,10 @@ defmodule ActivityPub.Federator.WebFinger do
   Formats gathered data into a JRD format.
   """
   def represent_user(actor, :json) do
+    host = ActivityPub.domain()
+
     %{
-      "subject" => "acct:#{Actor.format_username(actor.data)}",
+      "subject" => "acct:#{actor.data["preferredUsername"]}@#{host}",
       "aliases" => [actor.data["id"]],
       "links" => gather_links(actor)
     }
@@ -103,7 +105,7 @@ defmodule ActivityPub.Federator.WebFinger do
   Formats gathered data into an XML format.
   """
   def represent_user(actor, :xml) do
-    host = URI.parse(ActivityPub.Adapter.base_url()).host
+    host = ActivityPub.domain()
 
     links =
       gather_links(actor)

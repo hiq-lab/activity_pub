@@ -93,9 +93,14 @@ defmodule ActivityPub.Federator.Adapter do
     adapter().get_following_local_ids(actor)
   end
 
-  @callback base_url() :: String.t()
+  @callback base_url() :: String.t() | nil
   def base_url() do
     adapter().base_url()
+  end
+
+  @callback domain() :: String.t() | nil
+  def domain() do
+    adapter().domain()
   end
 
   @callback maybe_publish_object(String.t(), Boolean.t()) :: {:ok, any()} | {:error, any()}

@@ -804,4 +804,8 @@ defmodule ActivityPub do
 
     # |> debug()
   end
+
+  def domain do
+    ActivityPub.Federator.Adapter.domain() || URI.parse(ActivityPub.Web.base_url()).host
+  end
 end
