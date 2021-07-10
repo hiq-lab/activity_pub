@@ -63,10 +63,13 @@ defmodule ActivityPub.Federator.WebFinger do
 
   def output(resource, format) do
     host = ActivityPub.domain()
+    url_host = URI.parse(ActivityPub.Web.base_url()).host
+
+    regex = ~r/(?<username>[a-z0-9A-Z_\.-]+)@(#{host}|#{url_host})/
 
     with %{"username" => username} <-
            Regex.named_captures(
-             ~r/(?<username>[a-z0-9A-Z_\.-]+)@#{host}/,
+             regex,
              resource
            ) ||
              Regex.named_captures(~r/(?<username>[a-z0-9A-Z_\.-]+)/, resource),
