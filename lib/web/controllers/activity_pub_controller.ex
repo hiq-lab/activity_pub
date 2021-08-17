@@ -148,7 +148,7 @@ defmodule ActivityPub.Web.ActivityPubController do
   def actor(conn, %{"username" => username}) do
     cond do
       get_format(conn) == "html" ->
-        redirect_to_url(conn, username)
+        Adapter.actor_html(conn, username)
 
       Adapter.federate_actor?(username, :out, Map.get(conn.assigns, :current_actor)) != false ->
         actor_with_cache(conn, username)

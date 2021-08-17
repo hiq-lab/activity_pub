@@ -116,6 +116,11 @@ defmodule ActivityPub.Federator.Adapter do
     adapter().get_redirect_url(id_or_username_or_object)
   end
 
+  @callback actor_html(Plug.Conn.t(), String.t()) :: Plug.Conn.t()
+  def actor_html(conn, username) do
+    adapter().actor_html(conn, username)
+  end
+
   def maybe_handle_activity(%Object{local: false} = activity) do
     handle_activity(activity)
   end
