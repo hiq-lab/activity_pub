@@ -37,6 +37,7 @@ defmodule ActivityPub.Web.ActivityPubController do
 
   def ap_route_helper(uuid) do
     ap_base_path = System.get_env("AP_BASE_PATH", "/pub")
+    ap_base_path = if ap_base_path == "/", do: "", else: ap_base_path
 
     "#{ActivityPub.Web.base_url()}#{ap_base_path}/objects/#{uuid}"
   end
