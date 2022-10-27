@@ -45,7 +45,7 @@ defmodule ActivityPub.Web.ActivityPubController do
   def object(conn, %{"uuid" => uuid}) do
     cond do
       get_format(conn) == "html" ->
-        redirect_to_url(conn, uuid)
+        Adapter.object_html(conn, uuid)
 
       Config.federating?() != false ->
         json_object_with_cache(conn, uuid)

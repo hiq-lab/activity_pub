@@ -121,6 +121,11 @@ defmodule ActivityPub.Federator.Adapter do
     adapter().actor_html(conn, username)
   end
 
+  @callback object_html(Plug.Conn.t(), String.t()) :: Plug.Conn.t()
+  def object_html(conn, username) do
+    adapter().object_html(conn, username)
+  end
+
   def maybe_handle_activity(%Object{local: false} = activity) do
     handle_activity(activity)
   end
