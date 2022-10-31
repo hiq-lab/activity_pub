@@ -1197,14 +1197,14 @@ defmodule ActivityPub.Federator.Transformer do
     ~> ActivityPub.Actor.maybe_create_actor_from_object()
   end
 
-  def handle_incoming(%{"type" => type} = data)
-      when ActivityPub.Config.is_in(type, :collection_types) do
-    debug(type, "don't store Collections")
-
-    with {:ok, object} <- Object.prepare_data(data) do
-      {:ok, object}
-    end
-  end
+  # def handle_incoming(%{"type" => type} = data)
+  #     when ActivityPub.Config.is_in(type, :collection_types) do
+  #   debug(type, "don't store Collections")
+  #
+  #   with {:ok, object} <- Object.prepare_data(data) do
+  #     {:ok, object}
+  #   end
+  # end
 
   def handle_incoming(%{"type" => type, "object" => _} = data) do
     info(type, "Save a seemingly unknown activity type")

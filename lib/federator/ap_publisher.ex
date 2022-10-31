@@ -229,7 +229,7 @@ defmodule ActivityPub.Federator.APPublisher do
      [ap-sharedinbox]: https://www.w3.org/TR/activitypub/#shared-inbox-delivery
   """
   def determine_inbox(
-        %{data: %{"inbox" => inbox} = actor_data} = _user,
+        %{data: actor_data} = _user,
         is_public,
         type,
         num_recipients
@@ -245,8 +245,15 @@ defmodule ActivityPub.Federator.APPublisher do
         # FIXME: shouldn't this depend on recipients on a given instance?
         maybe_use_sharedinbox(actor_data)
 
-      true ->
-        inbox
+      Map.get(actor_data, "inbox") != nil ->
+        Map.get(actor_data, "inbox")
+
+      Map.get(actor_data, "attributedTo") != nil ->
+        case Actor.get_cached(ap_id: Map.get(actor_data, "attributedTo")) do
+          {:ok, object} ->
+            maybe_use_sharedinbox(object.data)
+          _ -> nil
+        end
     end
   end
 
