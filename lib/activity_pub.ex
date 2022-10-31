@@ -370,6 +370,22 @@ defmodule ActivityPub do
     end
   end
 
+  @spec invite(
+          group :: Actor.t(),
+          inviter :: Actor.t(),
+          invitee :: Actor.t(),
+          activity_id :: binary() | nil,
+          local :: boolean
+        ) :: {:ok, Object.t()} | {:error, any()}
+  def invite(group, inviter, invitee, activity_id \\ nil, local \\ true) do
+    with data <- make_invite_data(group, inviter, invitee, activity_id),
+         {:ok, activity} <- Object.insert(data, local),
+         :ok <- Utils.maybe_federate(activity),
+         :ok <- Adapter.maybe_handle_activity(activity) do
+      {:ok, activity}
+    end
+  end
+
   # @spec block(
   #         blocker :: Actor.t(),
   #         blocked :: Actor.t(),
@@ -728,6 +744,26 @@ defmodule ActivityPub do
       "cc" => [ActivityPub.Config.public_uri()],
       "object" => followed_id
     }
+  end
+
+  defp make_invite_data(
+        %{data: %{"id" => group}},
+        %{data: %{"id" => inviter}},
+        %{data: %{"id" => invitee}},
+        activity_id
+      ) do
+    data = %{
+      "type" => "Invite",
+      "object" => group,
+      "actor" => inviter,
+      "target" => invitee,
+      "to" => [invitee],
+      "cc" => [group]
+    }
+
+    data = if activity_id, do: Map.put(data, "id", activity_id), else: data
+
+    data
   end
 
   defp make_block_data(blocker, blocked, activity_id) do

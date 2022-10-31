@@ -991,6 +991,25 @@ defmodule ActivityPub.Federator.Transformer do
 
   def handle_incoming(
         %{
+          "type" => "Invite",
+          "object" => group,
+          "actor" => inviter,
+          "target" => invitee,
+          "id" => id
+        } = _data
+      ) do
+    with {:ok, group} <- Actor.get_cached(ap_id: group),
+         {:ok, inviter} <- Actor.get_cached(ap_id: inviter),
+         {:ok, %{local: true} = invitee} <- Actor.get_cached(ap_id: invitee),
+         {:ok, activity} <- ActivityPub.invite(group, inviter, invitee, id, false) do
+      {:ok, activity}
+    else
+      _e -> :error
+    end
+  end
+
+  def handle_incoming(
+        %{
           "type" => "Block",
           "object" => blocked,
           "actor" => blocker
