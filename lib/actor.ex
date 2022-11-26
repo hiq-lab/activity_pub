@@ -689,10 +689,7 @@ defmodule ActivityPub.Actor do
     end
   end
 
-  def actor_url(%{preferred_username: username}), do: actor_url(username)
-
-  def actor_url(username) when is_binary(username),
-    do: Utils.ap_base_url() <> "/actors/" <> username
+  def actor_url(actor), do: Utils.actor_url(actor)
 
   def actor?(%{data: data}), do: actor?(data)
 

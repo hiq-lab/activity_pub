@@ -160,7 +160,7 @@ defmodule ActivityPub do
            Object.get_cached!(ap_id: activity_to_accept_id),
          {:ok, accepted_activity} <- Object.update_state(activity_to_accept, type, "accept"),
          data <- %{
-           "id" => params[:activity_id] || Object.object_url(Map.get(params, :pointer)),
+           "id" => params[:activity_id] || Utils.object_url("Accept", actor, Map.get(params, :pointer)),
            "to" => to,
            "type" => "Accept",
            "actor" => actor_id,
@@ -181,7 +181,7 @@ defmodule ActivityPub do
           {:ok, Object.t()} | {:error, any()}
   def reject(%{to: to, actor: actor, object: object} = params) do
     with data <- %{
-           "id" => params[:activity_id] || Object.object_url(Map.get(params, :pointer)),
+           "id" => params[:activity_id] || Utils.object_url("Reject", actor, Map.get(params, :pointer)),
            "to" => to,
            "type" => "Reject",
            "actor" => actor.data["id"],
@@ -344,14 +344,15 @@ defmodule ActivityPub do
     with activity_data <-
            Map.merge(
              %{
-               "id" => params[:id] || params[:activity_id] || Utils.generate_object_id(),
+               "id" => params[:id] || params[:activity_id] || Utils.object_url("Update", actor),
                "to" => to,
                "type" => "Update",
                "actor" => Map.get(actor, :data, actor)["id"],
                "object" =>
                  object
                  |> Map.put_new_lazy("id", fn ->
-                   Map.get(params, :pointer) |> Object.object_url()
+                   Map.get(object, "type", "Object")
+                   |> Utils.object_url(actor, Map.get(params, :pointer))
                  end)
              },
              additional

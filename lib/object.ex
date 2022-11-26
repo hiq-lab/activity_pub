@@ -5,6 +5,7 @@ defmodule ActivityPub.Object do
   import Untangle
   require ActivityPub.Config
 
+  alias ActivityPub.Federator.Adapter
   alias ActivityPub.Federator.Fetcher
   alias ActivityPub.Actor
   alias ActivityPub.Object
@@ -417,7 +418,7 @@ defmodule ActivityPub.Object do
     map =
       map
       |> debug
-      |> Map.put_new_lazy("id", fn -> map["url"] || object_url(activity_id) end)
+      |> Map.put_new_lazy("id", fn -> map["url"] || object_url(map["type"], map["actor"], activity_id) end)
       |> Map.put_new_lazy("published", &Utils.make_date/0)
 
     # |> Map.put_new_lazy("context", &Utils.generate_id("contexts"))
@@ -442,7 +443,7 @@ defmodule ActivityPub.Object do
     map
     |> Map.put_new_lazy("id", fn ->
       map["url"] ||
-        object_url(pointer)
+        object_url(map["type"], map["actor"], pointer)
     end)
     |> Map.put_new_lazy("published", &Utils.make_date/0)
     |> Utils.maybe_put("context", context)
@@ -644,20 +645,20 @@ defmodule ActivityPub.Object do
     |> repo().all()
   end
 
-  def object_url(%{pointer_id: id}) when is_binary(id), do: object_url(id)
-  def object_url(%{id: id}) when is_binary(id), do: object_url(id)
-  def object_url(%{pointer: %{id: id}}) when is_binary(id), do: object_url(id)
-  def object_url(%{pointer: id}) when is_binary(id), do: object_url(id)
+  def object_url(%{pointer_id: id} = object) when is_binary(id), do: object_url(id, object)
+  def object_url(%{id: id} = object) when is_binary(id), do: object_url(id, object)
+  def object_url(%{pointer: %{id: id}} = object) when is_binary(id), do: object_url(id, object)
+  def object_url(%{pointer: id} = object) when is_binary(id), do: object_url(id, object)
 
-  def object_url(id) when is_binary(id) do
+  def object_url(id, object) when is_binary(id) do
     if Utils.is_uuid?(id) or Utils.is_ulid?(id) do
-      Utils.ap_base_url() <> "/objects/" <> id
+      Utils.object_url(object)
     else
-      Utils.ap_base_url() <> "/actors/" <> id
+      Utils.actor_url(object)
     end
   end
 
-  def object_url(_), do: Utils.generate_object_id()
+  def object_url(type, actor, id \\ nil), do: Utils.generate_object_id(type, actor, id)
 
   def get_follow_activity(follow_object, followed) do
     with object_id when not is_nil(object_id) <- get_ap_id(follow_object),

@@ -31,11 +31,35 @@ defmodule ActivityPub.Utils do
     DateTime.utc_now() |> DateTime.to_iso8601()
   end
 
-  # def generate_context_id, do: generate_id("contexts")
+  # def generate_object_id, do: generate_id("objects") |> debug
 
-  def generate_object_id, do: generate_id("objects") |> debug
+  # def generate_id(type), do: ap_base_url() <> "/#{type}/#{UUID.generate()}"
 
-  def generate_id(type), do: ap_base_url() <> "/#{type}/#{UUID.generate()}"
+  def generate_context_id(actor), do: Adapter.context_url(UUID.generate(), actor)
+
+  def generate_object_id(type, actor),
+    do:
+      Adapter.object_url(%Object{id: UUID.generate(), data: %{"type" => type}}, actor)
+
+  def actor_url(%Actor{} = actor), do: Adapter.actor_url(actor)
+
+  def object_url(%Object{data: %{"actor" => actor_id}} = object) do
+    {:ok, actor} = Actor.get_cached(ap_id: actor_id)
+    Adapter.object_url(object, actor)
+  end
+
+  def object_url(%Object{} = object, actor) do
+    Adapter.object_url(object, actor)
+  end
+
+  def object_url(type, %Object{} = actor, id \\ nil) do
+    Adapter.object_url(%Object{id: id || UUID.generate(), data: %{"type" => type}}, actor)
+  end
+
+  def object_url(type, actor_id, id \\ nil) do
+    {:ok, actor} = Actor.get_cached(ap_id: actor_id)
+    Adapter.object_url(%Object{id: id || UUID.generate(), data: %{"type" => type}}, actor)
+  end
 
   def ap_base_url() do
     base_path = case System.get_env("AP_BASE_PATH", "/pub") do

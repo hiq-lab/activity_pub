@@ -98,6 +98,21 @@ defmodule ActivityPub.Federator.Adapter do
     adapter().base_url()
   end
 
+  @callback actor_url(Actor.t()) :: String.t() | nil
+  def actor_url(actor) do
+    adapter().actor_url(actor)
+  end
+
+  @callback object_url(Object.t(), Actor.t()) :: String.t() | nil
+  def object_url(object, actor) do
+    adapter().object_url(object, actor)
+  end
+
+  @callback context_url(String.t(), Actor.t()) :: String.t() | nil
+  def context_url(uuid, actor) do
+    adapter().context_url(uuid, actor)
+  end
+
   @callback domain() :: String.t() | nil
   def domain() do
     adapter().domain()
