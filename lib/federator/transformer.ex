@@ -838,6 +838,7 @@ defmodule ActivityPub.Federator.Transformer do
 
   def handle_incoming(
         %{
+          "id" => id,
           "type" => "Accept" = type,
           "object" => follow_object,
           "actor" => _actor
@@ -855,7 +856,7 @@ defmodule ActivityPub.Federator.Transformer do
         actor: followed,
         object: follow_activity.data["id"],
         local: false
-      })
+      }, id)
       |> debug()
     else
       e ->

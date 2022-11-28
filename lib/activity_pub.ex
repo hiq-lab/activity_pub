@@ -146,15 +146,16 @@ defmodule ActivityPub do
           :actor => Actor.t(),
           :object => map() | binary(),
           optional(atom()) => any()
-        }) ::
-          {:ok, Object.t()} | {:error, any()}
-  def accept(params) do
-    with {:ok, accept_activity, adapter_object, _accepted_activity} <- accept_activity(params) do
+        },
+        activity_id :: binary() | nil
+      ) :: {:ok, Object.t()} | {:error, any()}
+  def accept(params, activity_id \\ nil) do
+    with {:ok, accept_activity, adapter_object, _accepted_activity} <- accept_activity(params, activity_id) do
       {:ok, Map.put(accept_activity, :pointer, adapter_object)}
     end
   end
 
-  def accept_activity(%{to: to, actor: actor, object: activity_to_accept_id} = params) do
+  def accept_activity(%{to: to, actor: actor, object: activity_to_accept_id} = params, activity_id) do
     with actor_id <- actor.data["id"],
          %Object{data: %{"type" => type}} = activity_to_accept <-
            Object.get_cached!(ap_id: activity_to_accept_id),
@@ -166,6 +167,7 @@ defmodule ActivityPub do
            "actor" => actor_id,
            "object" => accepted_activity.data
          },
+         data = if(activity_id, do: Map.put(data, "id", activity_id), else: data),
          {:ok, accept_activity} <-
            Object.insert(data, Map.get(params, :local, true), Map.get(params, :pointer)),
          :ok <- maybe_federate(accept_activity),
