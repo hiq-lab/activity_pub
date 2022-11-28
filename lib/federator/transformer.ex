@@ -1251,7 +1251,7 @@ defmodule ActivityPub.Federator.Transformer do
   end
 
   def maybe_handle_other_object(data) do
-    with {:ok, object} <- Object.prepare_data(data),
+    with {:ok, object} <- Object.prepare_data(data, Ecto.UUID.generate()),
          {:ok, object} <- Object.do_insert(object) do
       {:ok, object}
     else

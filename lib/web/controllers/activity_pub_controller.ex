@@ -35,13 +35,6 @@ defmodule ActivityPub.Web.ActivityPubController do
 
   # when action == :object
 
-  def ap_route_helper(uuid) do
-    ap_base_path = System.get_env("AP_BASE_PATH", "/pub")
-    ap_base_path = if ap_base_path == "/", do: "", else: ap_base_path
-
-    "#{ActivityPub.Web.base_url()}#{ap_base_path}/objects/#{uuid}"
-  end
-
   def object(conn, %{"uuid" => uuid}) do
     cond do
       get_format(conn) == "html" ->
@@ -103,7 +96,7 @@ defmodule ActivityPub.Web.ActivityPubController do
     else
       # query by UUID
 
-      maybe_object_json(Object.get_cached!(ap_id: ap_route_helper(id)))
+      maybe_object_json(Object.get_cached!(id: id))
     end
   end
 

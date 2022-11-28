@@ -168,13 +168,14 @@ defmodule ActivityPub.Object do
   def insert(params, local?, pointer \\ nil, upsert? \\ false)
       when is_map(params) and is_boolean(local?) do
     with activity_id <- Ecto.UUID.generate(),
-         params <- normalize_params(params, activity_id, pointer),
+         object_id <- Ecto.UUID.generate(),
+         params <- normalize_params(params, activity_id, object_id),
          :ok <- Actor.check_actor_is_active(params["actor"]),
          # set some healthy boundaries
          {:ok, params} <- MRF.filter(params, local?),
          # first insert the object if there is one
          {:ok, activity, object} <-
-           do_insert_object(params, local?, pointer, upsert?),
+           do_insert_object(params, object_id, local?, pointer, upsert?),
          # then insert the activity (containing only an ID as object)
          {:ok, activity} <-
            (if is_nil(object) do
@@ -233,6 +234,7 @@ defmodule ActivityPub.Object do
   """
   defp do_insert_object(
          activity,
+         id,
          local \\ false,
          pointer \\ nil,
          upsert? \\ false
@@ -240,6 +242,7 @@ defmodule ActivityPub.Object do
 
   defp do_insert_object(
          %{"object" => %{"type" => type} = object_data} = activity,
+         id,
          local,
          pointer,
          upsert?
@@ -253,7 +256,7 @@ defmodule ActivityPub.Object do
 
     with maybe_existing_object <-
            normalize(object_data, false, pointer) |> info("maybe_existing_object"),
-         {:ok, object_params} <- prepare_data(object_data, local, pointer, activity),
+         {:ok, object_params} <- prepare_data(object_data, id, local, pointer, activity),
          {:ok, object} <-
            maybe_upsert(upsert?, maybe_existing_object, object_params) |> info("maybe_upserted") do
       # return an activity that contains the ID as object rather than the actual object
@@ -261,7 +264,7 @@ defmodule ActivityPub.Object do
     end
   end
 
-  defp do_insert_object(activity, _local, _pointer, _), do: {:ok, activity, nil}
+  defp do_insert_object(activity, _id, _local, _pointer, _), do: {:ok, activity, nil}
 
   def do_insert(attrs) do
     attrs
@@ -402,9 +405,10 @@ defmodule ActivityPub.Object do
   @doc """
   Prepares a struct to be inserted into the objects table
   """
-  def prepare_data(data, local \\ false, pointer \\ nil, associated_activity \\ nil) do
+  def prepare_data(data, id, local \\ false, pointer \\ nil, associated_activity \\ nil) do
     data =
       %{}
+      |> Map.put(:id, id)
       |> Map.put(:data, data)
       |> Map.put(:local, local)
       |> Map.put(:public, Utils.public?(associated_activity, data))
@@ -414,7 +418,7 @@ defmodule ActivityPub.Object do
     {:ok, data}
   end
 
-  defp lazy_put_activity_defaults(map, activity_id, pointer) do
+  defp lazy_put_activity_defaults(map, activity_id, object_id) do
     map =
       map
       |> debug
@@ -426,7 +430,7 @@ defmodule ActivityPub.Object do
     if is_map(map["object"]) do
       object =
         map["object"]
-        |> lazy_put_object_defaults(map["id"], pointer, map["context"])
+        |> lazy_put_object_defaults(map["id"], object_id, map["context"])
         |> normalize_actors()
 
       %{map | "object" => object}
@@ -436,14 +440,14 @@ defmodule ActivityPub.Object do
     |> debug
   end
 
-  defp lazy_put_object_defaults(%{data: data}, activity_id, pointer, context),
-    do: lazy_put_object_defaults(data, activity_id, pointer, context)
+  defp lazy_put_object_defaults(%{data: data}, activity_id, object_id, context),
+    do: lazy_put_object_defaults(data, activity_id, object_id, context)
 
-  defp lazy_put_object_defaults(map, activity_id, pointer, context) do
+  defp lazy_put_object_defaults(map, activity_id, object_id, context) do
     map
     |> Map.put_new_lazy("id", fn ->
       map["url"] ||
-        object_url(map["type"], map["actor"], pointer)
+        object_url(map["type"], map["actor"], object_id)
     end)
     |> Map.put_new_lazy("published", &Utils.make_date/0)
     |> Utils.maybe_put("context", context)
@@ -553,15 +557,15 @@ defmodule ActivityPub.Object do
     end
   end
 
-  def normalize_params(params, activity_id \\ nil, pointer \\ nil)
+  def normalize_params(params, activity_id \\ nil, object_id \\ nil)
 
-  def normalize_params(%{data: data} = _params, activity_id, pointer) do
-    normalize_params(data, activity_id, pointer)
+  def normalize_params(%{data: data} = _params, activity_id, object_id) do
+    normalize_params(data, activity_id, object_id)
   end
 
-  def normalize_params(params, activity_id, pointer) do
+  def normalize_params(params, activity_id, object_id) do
     normalize_actors(params)
-    |> lazy_put_activity_defaults(activity_id, pointer)
+    |> lazy_put_activity_defaults(activity_id, object_id)
   end
 
   def normalize_actors(%{data: data}), do: normalize_actors(data)
@@ -645,20 +649,34 @@ defmodule ActivityPub.Object do
     |> repo().all()
   end
 
-  def object_url(%{pointer_id: id} = object) when is_binary(id), do: object_url(id, object)
-  def object_url(%{id: id} = object) when is_binary(id), do: object_url(id, object)
-  def object_url(%{pointer: %{id: id}} = object) when is_binary(id), do: object_url(id, object)
-  def object_url(%{pointer: id} = object) when is_binary(id), do: object_url(id, object)
+  def object_url(%{pointer_id: id} = object) when is_binary(id), do: object_url(object, id)
+  def object_url(%{id: id} = object) when is_binary(id), do: object_url(object, id)
+  def object_url(%{pointer: %{id: id}} = object) when is_binary(id), do: object_url(object, id)
+  def object_url(%{pointer: id} = object) when is_binary(id), do: object_url(object, id)
 
-  def object_url(id, object) when is_binary(id) do
+  def object_url(%{} = object, id) when is_binary(id) do
     if Utils.is_uuid?(id) or Utils.is_ulid?(id) do
-      Utils.object_url(object)
+      {:ok, actor} = Actor.get_cached(ap_id: Map.get(object.data, "actor"))
+      Adapter.object_url(object, actor)
     else
       Utils.actor_url(object)
     end
   end
 
-  def object_url(type, actor, id \\ nil), do: Utils.generate_object_id(type, actor, id)
+  def object_url(%{} = object, %{} = actor) do
+    Adapter.object_url(object, actor)
+  end
+
+  def object_url(type, actor, id \\ nil)
+
+  def object_url(type, %{} = actor, id) do
+    Adapter.object_url(%{id: id || Ecto.UUID.generate(), data: %{"type" => type}}, actor)
+  end
+
+  def object_url(type, actor_id, id) do
+    {:ok, actor} = Actor.get_cached(ap_id: actor_id)
+    Adapter.object_url(%{id: id || Ecto.UUID.generate(), data: %{"type" => type}}, actor)
+  end
 
   def get_follow_activity(follow_object, followed) do
     with object_id when not is_nil(object_id) <- get_ap_id(follow_object),
