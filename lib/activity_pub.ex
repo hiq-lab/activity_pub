@@ -389,6 +389,23 @@ defmodule ActivityPub do
     end
   end
 
+  @spec remove(
+          remover :: Actor.t(),
+          removed_object :: Object.t(),
+          activity_id :: binary() | nil,
+          to :: [any()],
+          local :: boolean
+        ) :: {:ok, Object.t()} | {:error, any()}
+  def remove(remover, removed_object, to, activity_id \\ nil, local \\ true) do
+    with data <- make_remove_data(remover, removed_object, to, activity_id),
+         {:ok, activity} <- Object.insert(data, remover, local),
+         :ok <- Utils.maybe_federate(activity),
+         activity_with_object = put_in(activity.data["object"], removed_object),
+         :ok <- Adapter.maybe_handle_activity(activity_with_object) do
+      {:ok, activity}
+    end
+  end
+
   # @spec block(
   #         blocker :: Actor.t(),
   #         blocked :: Actor.t(),
@@ -762,6 +779,24 @@ defmodule ActivityPub do
       "target" => invitee,
       "to" => [invitee],
       "cc" => [group]
+    }
+
+    data = if activity_id, do: Map.put(data, "id", activity_id), else: data
+
+    data
+  end
+
+  def make_remove_data(
+        %{data: %{"id" => remover}},
+        %{data: %{"id" => removed_object}},
+        to,
+        activity_id
+      ) do
+    data = %{
+      "type" => "Remove",
+      "object" => removed_object,
+      "actor" => remover,
+      "to" => to
     }
 
     data = if activity_id, do: Map.put(data, "id", activity_id), else: data

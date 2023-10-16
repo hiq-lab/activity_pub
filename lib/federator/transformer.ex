@@ -1010,6 +1010,24 @@ defmodule ActivityPub.Federator.Transformer do
   end
 
   def handle_incoming(
+    %{
+      "type" => "Remove",
+      "object" => object_id,
+      "actor" => remover_id,
+      "to" => to
+    } = data
+  )
+  when is_binary(object_id) do
+      with {:ok, %Object{} = removed_object} <- object_normalize_and_maybe_fetch(object_id),
+         {:ok, remover} <- Actor.get_cached_or_fetch(ap_id: remover_id),
+         {:ok, activity} <- ActivityPub.remove(remover, removed_object, to, nil, false) do
+      {:ok, activity}
+    else
+      _e -> :error
+    end
+  end
+
+  def handle_incoming(
         %{
           "type" => "Block",
           "object" => blocked,
