@@ -55,7 +55,7 @@ defmodule ActivityPub.Federator.Adapter do
     validate_actor(adapter().get_actor_by_id(id))
   end
 
-  @callback maybe_create_remote_actor(Actor.t()) :: :ok
+  @callback maybe_create_remote_actor(Actor.t()) :: {:ok, Actor.t()} | {:error, any()}
   def maybe_create_remote_actor(actor) do
     adapter().maybe_create_remote_actor(actor)
   end
