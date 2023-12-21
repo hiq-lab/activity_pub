@@ -34,7 +34,9 @@ defmodule ActivityPub.Federator.WebFinger do
 
     address = "#{base_url(account)}/.well-known/webfinger?resource=acct:#{account}"
 
-    with response <-
+    with uri <- URI.parse(address),
+         {:ok, nil} <- ActivityPub.MRF.SimplePolicy.check_reject(uri),
+         response <-
            HTTP.get(
              address,
              [{"Accept", "application/jrd+json"}]
