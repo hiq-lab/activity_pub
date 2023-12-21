@@ -158,7 +158,7 @@ defmodule ActivityPub.Federator.Adapter do
   @doc """
   Creates an internal service actor by username, if missing.
   """
-  @callback get_or_create_service_actor() :: Actor.t() | nil
+  @callback get_or_create_service_actor() :: {:ok, Actor.t()} | {:error, any()}
   def get_or_create_service_actor() do
     adapter().get_or_create_service_actor()
   end
