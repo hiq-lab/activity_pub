@@ -38,7 +38,6 @@ defmodule ActivityPub.Federator.HTTP.RetryAfter do
   end
 
   defp handle_rate_limit_headers(env, _next, _opts) do
-    debug(env)
     env
   end
 end
