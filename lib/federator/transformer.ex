@@ -358,11 +358,17 @@ defmodule ActivityPub.Federator.Transformer do
   def fix_quote_url(object, _), do: object
 
   def fix_context(object) do
-    context = object["context"] || object["conversation"] || Utils.generate_context_id(object["actor"])
+    context = object["context"] || object["conversation"] || generate_context(object["actor"])
 
     object
     |> Map.put("context", context)
     |> Map.drop(["conversation"])
+  end
+
+  defp generate_context(actor_or_actor_id) do
+    {:ok, actor} = Actor.get_cached(actor_or_actor_id)
+
+    Utils.generate_context_id(actor)
   end
 
   def fix_attachments(%{"attachment" => attachment} = object) when is_list(attachment) do
