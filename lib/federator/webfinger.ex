@@ -76,7 +76,7 @@ defmodule ActivityPub.Federator.WebFinger do
            ) ||
              Regex.named_captures(~r/(?<username>[a-z0-9A-Z_\.-]+)/, resource),
          {:ok, actor} <- Actor.get_cached(username: username) do
-      {:ok, represent_user(actor, format)}
+      {:ok, represent_user(actor, format, resource)}
     else
       _ ->
         {:error, "Could not find such a user"}
@@ -96,11 +96,11 @@ defmodule ActivityPub.Federator.WebFinger do
   @doc """
   Formats gathered data into a JRD format.
   """
-  def represent_user(actor, :json) do
+  def represent_user(actor, :json, resource) do
     host = ActivityPub.domain()
 
     %{
-      "subject" => "acct:#{actor.data["preferredUsername"]}@#{host}",
+      "subject" => "acct:#{resource}",
       "aliases" => [actor.data["id"]],
       "links" => gather_links(actor)
     }
@@ -109,7 +109,7 @@ defmodule ActivityPub.Federator.WebFinger do
   @doc """
   Formats gathered data into an XML format.
   """
-  def represent_user(actor, :xml) do
+  def represent_user(actor, :xml, resource) do
     host = ActivityPub.domain()
 
     links =
@@ -120,7 +120,7 @@ defmodule ActivityPub.Federator.WebFinger do
       :XRD,
       %{xmlns: "http://docs.oasis-open.org/ns/xri/xrd-1.0"},
       [
-        {:Subject, "acct:#{actor.data["preferredUsername"]}@#{host}"},
+        {:Subject, "acct:#{resource}"},
         {:Alias, actor.data["id"]}
       ] ++ links
     }
