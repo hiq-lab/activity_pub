@@ -30,6 +30,18 @@ defmodule ActivityPub.Federator.Transformer do
     {:ok, data}
   end
 
+  # we don't want to embed the object of a Follow activity
+  def prepare_outgoing(%{"type" => "Follow"} = data) do
+    data =
+      data
+      |> Map.merge(Utils.make_json_ld_header(:actor))
+
+    # |> Map.delete("bto")
+    # |> Map.delete("bcc")
+
+    {:ok, data}
+  end
+
   def prepare_outgoing(%{"type" => "Create", "object" => object} = data) do
     data =
       data
