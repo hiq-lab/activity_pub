@@ -1249,20 +1249,22 @@ defmodule ActivityPub.Federator.Transformer do
   end
 
   def handle_incoming(%{"id" => id} = data) do
-    info("Wrapping standalone non-actor object in a Create activity?")
+    # commented because we may not really want this
+
+    # info("Wrapping standalone non-actor object in a Create activity?")
     # debug(data)
 
-    handle_incoming(
-      %{
-        "type" => "Create",
-        "to" => data["to"],
-        "cc" => data["cc"],
-        "actor" => Object.actor_from_data(data),
-        "object" => data,
-        "id" => "#{id}?virtual_create_activity"
-      }
-      |> debug("generated activity")
-    )
+    # handle_incoming(
+    #   %{
+    #     "type" => "Create",
+    #     "to" => data["to"],
+    #     "cc" => data["cc"],
+    #     "actor" => Object.actor_from_data(data),
+    #     "object" => data,
+    #     "id" => "#{id}?virtual_create_activity"
+    #   }
+    #   |> debug("generated activity")
+    # )
   end
 
   def handle_incoming(%{"links" => _} = data) do
