@@ -83,14 +83,14 @@ defmodule ActivityPub.Federator.Adapter do
     adapter().handle_activity(activity)
   end
 
-  @callback get_follower_local_ids(Actor.t()) :: [String.t()]
-  def get_follower_local_ids(actor) do
-    adapter().get_follower_local_ids(actor)
+  @callback get_follower_ap_ids(Actor.t()) :: [String.t()]
+  def get_follower_ap_ids(actor) do
+    adapter().get_follower_ap_ids(actor)
   end
 
-  @callback get_following_local_ids(Actor.t()) :: [String.t()]
-  def get_following_local_ids(actor) do
-    adapter().get_following_local_ids(actor)
+  @callback get_following_ap_ids(Actor.t()) :: [String.t()]
+  def get_following_ap_ids(actor) do
+    adapter().get_following_ap_ids(actor)
   end
 
   @callback base_url() :: String.t() | nil

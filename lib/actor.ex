@@ -496,8 +496,8 @@ defmodule ActivityPub.Actor do
 
   def get_followings(actor) do
     followings =
-      Adapter.get_following_local_ids(actor)
-      |> Enum.map(&get_cached!(pointer: &1))
+      Adapter.get_following_ap_ids(actor)
+      |> Enum.map(&get_cached!(ap_id: &1))
       |> Enum.filter(fn x -> x end)
 
     {:ok, followings}
@@ -505,9 +505,9 @@ defmodule ActivityPub.Actor do
 
   def get_followers(actor) do
     followers =
-      Adapter.get_follower_local_ids(actor)
+      Adapter.get_follower_ap_ids(actor)
       |> debug("followers")
-      |> Enum.map(&get_cached!(pointer: &1))
+      |> Enum.map(&get_cached!(ap_id: &1))
       # Filter nils
       |> Enum.filter(fn x -> x end)
 
